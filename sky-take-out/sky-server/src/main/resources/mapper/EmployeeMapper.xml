@@ -2,4 +2,12 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="com.sky.mapper.EmployeeMapper">
+
+    <!--
+        本 Mapper 的 SQL 目前都写在 EmployeeMapper.java 的注解上（@Select / @Insert），
+        这里先留空占位，避免同一个 statement 名在 注解 和 XML 里重复定义。
+        以后要改成 XML 写法时，把 @Insert 删掉，在这里写
+        <insert id="insert"> ... </insert> 即可。
+    -->
+
 </mapper>
