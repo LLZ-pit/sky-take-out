@@ -31,3 +31,6 @@ application-local.properties
 # ===================== 本地上传的文件目录 =====================
 upload/
 uploads/
+
+# ---------- local credentials (never commit) ----------
+application-dev.yml

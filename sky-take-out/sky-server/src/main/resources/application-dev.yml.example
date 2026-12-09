@@ -1,0 +1,17 @@
+# 复制成 application-dev.yml 后填自己的值，该文件不进版本库
+sky:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    host: localhost
+    port: 3306
+    database: sky_take_out
+    username: root
+    password: 你的数据库密码
+
+  alioss:
+    # 只写域名：不能带 https://、不能带桶名、末尾不要斜杠
+    # AliOssUtil 内部会拼成 https://{bucketName}.{endpoint}/{objectName}
+    endpoint: oss-cn-beijing.aliyuncs.com
+    access-key-id: 你的 AccessKeyId
+    access-key-secret: 你的 AccessKeySecret
+    bucket-name: 你的桶名
