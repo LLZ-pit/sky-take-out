@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
-<mapper namespace="com.sky.mapper.EmployeeMapper">
+        <mapper namespace="com.sky.mapper.EmployeeMapper">
 
     <!--
         本 Mapper 的 SQL 目前都写在 EmployeeMapper.java 的注解上（@Select / @Insert），
@@ -9,5 +9,13 @@
         以后要改成 XML 写法时，把 @Insert 删掉，在这里写
         <insert id="insert"> ... </insert> 即可。
     -->
+    <select id="pageQuery" resultType="com.sky.entity.Employee">
+    select * from employee <where>
+    <if test="name!=null">
+    and name like concat('%',#{name},'%')
+</if>
+</where>
+    order by create_time desc
+</select>
 
 </mapper>
