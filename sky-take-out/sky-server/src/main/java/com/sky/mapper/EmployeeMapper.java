@@ -1,9 +1,11 @@
 package com.sky.mapper;
 
 import com.github.pagehelper.Page;
+import com.sky.annotation.AutoFill;
 import com.sky.dto.EmployeeLoginDTO;
 import com.sky.dto.EmployeePageQueryDTO;
 import com.sky.entity.Employee;
+import com.sky.enumeration.OperationType;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
@@ -23,6 +25,7 @@ public interface EmployeeMapper {
             "create_time, update_time, create_user, update_user) " +
             "values (#{name}, #{username}, #{password}, #{phone}, #{sex}, #{idNumber}, #{status}, " +
             "#{createTime}, #{updateTime}, #{createUser}, #{updateUser})")
+    @AutoFill(value = OperationType.INSERT)
     void insert(Employee employee);
 
     /*
@@ -30,7 +33,10 @@ public interface EmployeeMapper {
     * */
     Page<Employee>  pageQuery(EmployeePageQueryDTO employeePageQueryDTO);
 /*
-* 对员工的账号进行启用和禁用的操作
+* 对员工的账号进行启用和禁用的操作,修改员工信息
 * */
+@AutoFill(value = OperationType.UPDATE)
     void Update(Employee employee);
+@Select("select * from sky_take_out.employee where id = #{id}")
+    Employee getById(long id);
 }

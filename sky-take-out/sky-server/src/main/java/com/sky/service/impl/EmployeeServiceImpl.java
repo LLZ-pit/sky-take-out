@@ -131,5 +131,25 @@ public class EmployeeServiceImpl implements EmployeeService {
         employeeMapper.Update(employee);
     }
 
+    @Override
+    public Employee getById(long id) {
+      Employee employee = employeeMapper.getById(id);
+      //为了密码的安全对密码进行设置成
+        employee.setPassword("********");
+        return employee;
+    }
+
+    @Override
+    public void update(EmployeeDTO employeeDTO) {
+        Employee employee = new Employee();
+        //因为之前已经写了一个修改操作的方法了所以转换对象类型去调用那个方法
+        BeanUtils.copyProperties(employeeDTO, employee);
+        employee.setUpdateTime(LocalDateTime.now());
+        employee.setUpdateUser(BaseContext.getCurrentId());
+        employeeMapper.Update(employee);
+
+
+    }
+
 
 }

@@ -112,4 +112,24 @@ public class EmployeeController {
         return Result.success();
 
     }
+    /*
+    * 对员工的id查询员工 在编辑员工
+    * */
+    @GetMapping("/{id}")
+    public Result<Employee> selectById(@PathVariable long id) {
+      Employee employee =   employeeService.getById(id);
+
+
+        return Result.success(employee);
+    }
+    /*对员工的信息进行修改操作
+    * */
+    @PutMapping
+    public Result update(@RequestBody EmployeeDTO employeeDTO) {
+        log.info("编辑员工信息:{}", employeeDTO);
+        employeeService.update(employeeDTO);
+        return Result.success();
+
+    }
+
 }

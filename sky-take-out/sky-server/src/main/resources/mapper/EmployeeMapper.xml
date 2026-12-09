@@ -25,7 +25,10 @@ update employee
 name=#{name},
 </if>
 <if test="password!=null">
-password =#{passeord},
+password =#{password},
+</if>
+    <if test="username!=null">
+    username = #{username},
 </if>
     <if test="phone!=null">
     phone = #{phone},
