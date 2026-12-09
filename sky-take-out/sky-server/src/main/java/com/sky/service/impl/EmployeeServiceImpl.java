@@ -118,6 +118,18 @@ public class EmployeeServiceImpl implements EmployeeService {
 
 
     }
+    /*修改员工的状态
+    * */
+
+    @Override
+    public void startOrStop(int status, long id) {
+        //sql是修改的操作 为了增加sql语句的服用性所以可以通过传动态的修改可以将参数封装到
+        //实体类里面可以增加sql语句的复用性
+        Employee employee = new Employee();
+        employee.setStatus(status);
+        employee.setId(id);
+        employeeMapper.Update(employee);
+    }
 
 
 }
