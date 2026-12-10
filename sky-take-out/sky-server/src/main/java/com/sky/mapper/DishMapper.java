@@ -11,6 +11,8 @@ import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
 
+import java.util.List;
+
 @Mapper
 public interface DishMapper {
 
@@ -40,4 +42,13 @@ public interface DishMapper {
 * */
     @Delete("delete from  sky_take_out.dish where id=#{id}")
     void deleteById(Long id);
+
+    void deleteByIds(List<Long> ids);
+/*
+* 根据id修改菜品
+* */
+    @AutoFill(value = OperationType.UPDATE)//用自动填充
+    void updateWithFlavor(Dish dish);
+
+
 }

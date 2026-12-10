@@ -98,10 +98,54 @@ public class DishServiceImpl implements DishService {
 
 
         //3.判断可以删除的菜品是关联口味
-        ids.forEach(id->{
+       /* ids.forEach(id->{
             dishMapper.deleteById(id);
             //删除菜品对应的口味
            dishFlavorMapper.deleteByDishId(id);
-        });
+        });*/
+        //根据菜品id集合批量删除菜品数量
+        dishMapper.deleteByIds(ids);
+
+        //根据菜品id集合批量删除关联的口味数据
+        dishFlavorMapper.deleteByDishIds(ids);
+
+    }
+
+    @Override
+    public DishVO getByIdWithFlavor(Long id) {
+        //1.根据id查菜品
+        Dish dish = dishMapper.getById(id);
+
+        //2.根据id查口味
+      List<DishFlavor> dishFlavors =  dishFlavorMapper.getByDishId(id);
+      DishVO dishVO = new DishVO();
+      BeanUtils.copyProperties(dish,dishVO);//对象属性拷贝将dishFlavors和dishVo相同的属性拷贝给dishVo
+     dishVO.setFlavors(dishFlavors);
+        return dishVO;
+
+    }
+    /*根据iD修改菜品的基本信息和口味信息
+     * */
+    @Override
+    public void updateWithFlavor(DishDTO dishDTO) {
+        //1.修改菜品表
+        Dish dish = new Dish();
+        BeanUtils.copyProperties(dishDTO,dish);
+        dishMapper.updateWithFlavor(dish);
+
+        //2.修改口味表 先删除原有的口味信息 再插入口味数据
+        //删除口味
+        dishFlavorMapper.deleteByDishId(dish.getId());
+        //重新插入口味
+       List<DishFlavor> flavors = dishDTO.getFlavors();
+        if(flavors!=null&&flavors.size()>0){
+            //要将获取的dishId交给dishflavors;
+            flavors.forEach(flavor->{
+                flavor.setDishId(dish.getId());
+            });
+
+            dishFlavorMapper.insertBatch(flavors);
+  }
+
     }
 }

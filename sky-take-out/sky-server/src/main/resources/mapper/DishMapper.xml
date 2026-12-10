@@ -21,5 +21,38 @@ and d.status=#{status}
 </where>
 order by d.create_time desc
 </select>
+    <delete id="deleteByIds">
+    delete from sky_take_out.dish
+    <where>
+    id in
+           <foreach collection="ids" item="id" separator="," open="(" close=")">
+           #{id}
+</foreach>
+           </where>
+</delete>
+    <update id="updateWithFlavor">
+    update sky_take_out.dish <set>
+    <if test="name!=null">
+    name =#{name},
+</if>
+<if test="categoryId!=null">
+category_id = #{categoryId},
+
+</if>
+<if test="status!=null">
+status =#{status},
+</if>
+    <if test="description!=null">
+    description=#{description},
+</if>
+    <if test="updateTime!=null">
+    update_time = #{updateTime},
+</if>
+    <if test="updateUser!=null">
+    update_user=#{updateUser}
+</if>
+</set>
+where id = #{id}
+</update>
 
 </mapper>

@@ -9,5 +9,13 @@ insert into sky_take_out.dish_flavor  (dish_id, name, value) VALUES
 </foreach>
 
 </insert>
+    <delete id="deleteByDishIds">
+delete from sky_take_out.dish_flavor where
+                dish_id in <foreach collection="ids" separator="," item="id" open="(" close=")">
+                #{id}
+</foreach>
+
+
+</delete>
 
 </mapper>
