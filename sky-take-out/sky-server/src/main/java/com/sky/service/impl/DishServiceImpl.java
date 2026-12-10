@@ -1,11 +1,21 @@
 package com.sky.service.impl;
 
+import ch.qos.logback.core.util.DynamicClassLoadingException;
+import com.github.pagehelper.Page;
+import com.github.pagehelper.PageHelper;
+import com.sky.constant.MessageConstant;
+import com.sky.constant.StatusConstant;
 import com.sky.dto.DishDTO;
+import com.sky.dto.DishPageQueryDTO;
 import com.sky.entity.Dish;
 import com.sky.entity.DishFlavor;
+import com.sky.exception.DeletionNotAllowedException;
 import com.sky.mapper.DishFlavorMapper;
 import com.sky.mapper.DishMapper;
+import com.sky.mapper.SetmealDishMapper;
+import com.sky.result.PageResult;
 import com.sky.service.DishService;
+import com.sky.vo.DishVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+import static io.lettuce.core.KillArgs.Builder.id;
+
 @Service
 @Slf4j
 public class DishServiceImpl implements DishService {
@@ -21,6 +33,9 @@ public class DishServiceImpl implements DishService {
     private DishMapper dishMapper;
     @Autowired
     private DishFlavorMapper dishFlavorMapper;
+    //注入菜品和套餐的关联mapper
+    @Autowired
+    private SetmealDishMapper setmealDishMapper;
     /*
     * 新增菜品和对应的口味
     * */
@@ -50,4 +65,43 @@ public class DishServiceImpl implements DishService {
 
 
 }
+/*
+* 菜品的分页查询
+* */
+    @Override
+    public PageResult pageQueryDTO(DishPageQueryDTO dishPageQueryDTO) {
+        PageHelper.startPage(dishPageQueryDTO.getPage(),dishPageQueryDTO.getPageSize());//表示开始分页
+        Page <DishVO> page = dishMapper.pageQuery(dishPageQueryDTO);
+        return new PageResult(page.getTotal(),page.getResult());
+
+    }
+
+    @Override
+    public void deleteById(List<Long> ids) {
+        //在删除之前要进行2个判断
+        //1.判断是否起售中根据id查statis
+        ids.forEach(id->{
+           Dish dish = dishMapper.getById(id);
+           if(dish.getStatus() == StatusConstant.ENABLE){
+               //说明当前菜品在售卖
+               throw new DeletionNotAllowedException(MessageConstant.DISH_ON_SALE);
+            }
+
+        });
+
+        //2.有没有被套餐包含要操作setmeal_dish用dish的id来查setmeal_dish看有没有套餐
+       List<Long> setmealIds = setmealDishMapper.getSetmealDishIdsByDishId(ids);//一个菜可能对应多个套餐所以用集合来装
+        if(setmealIds!=null&&setmealIds.size()>0){
+            //说明存在所以不能删除
+            throw new DeletionNotAllowedException(MessageConstant.CATEGORY_BE_RELATED_BY_DISH);
+        }
+
+
+        //3.判断可以删除的菜品是关联口味
+        ids.forEach(id->{
+            dishMapper.deleteById(id);
+            //删除菜品对应的口味
+           dishFlavorMapper.deleteByDishId(id);
+        });
+    }
 }
