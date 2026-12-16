@@ -24,7 +24,8 @@ private RedisTemplate redisTemplate;
     @GetMapping("/status")
     public Result<Integer> getStatus(){
         Integer shopStatus = (Integer) redisTemplate.opsForValue().get("SHOP_STATUS");
-        log.info("获取当前店铺的营业状态为 :{}",shopStatus == 1? "营业中" :"打烊中");
+        log.info("获取当前店铺的营业状态为 :{}",
+                Integer.valueOf(1).equals(shopStatus) ? "营业中" : "打烊中");
         return Result.success(shopStatus);
     }
 
