@@ -28,4 +28,8 @@ public interface ShoppingCartMapper {
     @Delete("delete from sky_take_out.shopping_cart where user_id = #{userId}")
     void deleteByUserId(Long userId);
 
+    /**
+     * 批量插入购物车数据（用于“再来一单”）
+     */
+    void insertBatch(@Param("shoppingCartList") List<ShoppingCart> shoppingCartList);
 }

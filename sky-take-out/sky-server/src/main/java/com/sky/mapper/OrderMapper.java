@@ -1,7 +1,10 @@
 package com.sky.mapper;
 
+import com.github.pagehelper.Page;
+import com.sky.dto.OrdersPageQueryDTO;
 import com.sky.entity.Orders;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Select;
 
 @Mapper
 public interface OrderMapper {
@@ -9,4 +12,26 @@ public interface OrderMapper {
     * */
 
     public long insert(Orders order);
+
+    /**
+     * 条件分页查询订单，按下单时间倒序
+     */
+    Page<Orders> pageQuery(OrdersPageQueryDTO ordersPageQueryDTO);
+
+    /**
+     * 动态更新订单
+     */
+    void update(Orders orders);
+
+    /**
+     * 根据订单 id 查询订单
+     */
+    @Select("select * from sky_take_out.orders where id = #{id}")
+    Orders getById(Long id);
+
+    /**
+     * 根据订单状态统计订单数量
+     */
+    @Select("select count(id) from sky_take_out.orders where status = #{status}")
+    Integer countStatus(Integer status);
 }

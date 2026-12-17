@@ -49,5 +49,10 @@ sky:
     user-token-name: token
     user-secret-key: itcast
     user-ttl: 7200000
+  shop:
+    address: 北京市海淀区上地十街10号
+  baidu:
+    # 请替换为在百度地图开放平台申请的“服务端应用”AK
+    ak: your-ak
   # alioss 的具体配置放在 application-dev.yml 里（不同环境不同桶），这里不要再写 ${sky.alioss.xxx}
   # 否则会出现自己引用自己，报 Circular placeholder reference
