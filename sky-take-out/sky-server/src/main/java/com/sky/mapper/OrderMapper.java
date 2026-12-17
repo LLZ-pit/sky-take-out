@@ -6,6 +6,10 @@ import com.sky.entity.Orders;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
 
+import java.time.LocalDateTime;
+import java.util.Date;
+import java.util.List;
+
 @Mapper
 public interface OrderMapper {
     /*向订单表中插入数据
@@ -34,4 +38,9 @@ public interface OrderMapper {
      */
     @Select("select count(id) from sky_take_out.orders where status = #{status}")
     Integer countStatus(Integer status);
+    /*
+    * 查询超时的订单
+    * */
+    @Select("select * from sky_take_out.orders where status=#{status} and order_time < #{ordertime}")
+    List<Orders> getBystatusAndOrderTimeLT(Integer status, LocalDateTime ordertime);
 }
