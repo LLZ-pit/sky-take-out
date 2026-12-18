@@ -10,12 +10,14 @@ import com.sky.context.BaseContext;
 import com.sky.dto.OrdersCancelDTO;
 import com.sky.dto.OrdersConfirmDTO;
 import com.sky.dto.OrdersPageQueryDTO;
+import com.sky.dto.OrdersPaymentDTO;
 import com.sky.dto.OrdersRejectionDTO;
 import com.sky.dto.OrdersSubmitDTO;
 import com.sky.entity.AddressBook;
 import com.sky.entity.OrderDetail;
 import com.sky.entity.Orders;
 import com.sky.entity.ShoppingCart;
+import com.sky.entity.User;
 import com.sky.exception.AddressBookBusinessException;
 import com.sky.exception.OrderBusinessException;
 import com.sky.exception.ShoppingCartBusinessException;
@@ -23,13 +25,16 @@ import com.sky.mapper.AddressBookMapper;
 import com.sky.mapper.OrderDetailMapper;
 import com.sky.mapper.OrderMapper;
 import com.sky.mapper.ShoppingCartMapper;
+import com.sky.mapper.UserMapper;
 import com.sky.result.PageResult;
 import com.sky.service.OrderService;
 import com.sky.utils.HttpClientUtil;
 import com.sky.utils.WeChatPayUtil;
+import com.sky.vo.OrderPaymentVO;
 import com.sky.vo.OrderStatisticsVO;
 import com.sky.vo.OrderSubmitVO;
 import com.sky.vo.OrderVO;
+import com.sky.websocket.WebSocketServer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,6 +66,13 @@ public class OrderServiceImp implements OrderService {
     private ShoppingCartMapper shoppingCartMapper;
     @Autowired
     private WeChatPayUtil weChatPayUtil;
+    @Autowired
+    private UserMapper userMapper;
+    @Autowired
+    private WebSocketServer webSocketServer;
+
+    @Value("${sky.payment.mock-enabled:false}")
+    private boolean mockPaymentEnabled;
 
     @Value("${sky.shop.address}")
     private String shopAddress;
@@ -82,7 +94,12 @@ public class OrderServiceImp implements OrderService {
 
         // 校验收货地址是否超过 5 公里的配送范围
         String address = getFullAddress(addressBook);
-        checkOutOfRange(address);
+        if (mockPaymentEnabled) {
+            // 开发演示环境没有真实百度地图AK，模拟支付模式下跳过距离校验
+            log.warn("模拟支付模式：跳过百度地图配送范围校验，收货地址：{}", address);
+        } else {
+            checkOutOfRange(address);
+        }
 
         // 查询当前用户的购物车数据
         ShoppingCart shoppingCart = new ShoppingCart();
@@ -125,6 +142,103 @@ public class OrderServiceImp implements OrderService {
                 .orderNumber(order.getNumber())
                 .orderAmount(order.getAmount())
                 .build();
+    }
+
+    /**
+     * 订单支付
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public OrderPaymentVO payment(OrdersPaymentDTO ordersPaymentDTO) throws Exception {
+        if (ordersPaymentDTO == null || !StringUtils.hasText(ordersPaymentDTO.getOrderNumber())) {
+            throw new OrderBusinessException(MessageConstant.ORDER_NOT_FOUND);
+        }
+
+        Long userId = BaseContext.getCurrentId();
+        Orders ordersDB = orderMapper.getByNumberAndUserId(ordersPaymentDTO.getOrderNumber(), userId);
+        if (ordersDB == null) {
+            throw new OrderBusinessException(MessageConstant.ORDER_NOT_FOUND);
+        }
+        if (!Orders.PENDING_PAYMENT.equals(ordersDB.getStatus())
+                || Orders.PAID.equals(ordersDB.getPayStatus())) {
+            throw new OrderBusinessException(MessageConstant.ORDER_STATUS_ERROR);
+        }
+
+        if (mockPaymentEnabled) {
+            log.info("【模拟支付】订单 {} 直接支付成功，不调用微信支付", ordersDB.getNumber());
+            paySuccess(ordersDB.getNumber());
+            return OrderPaymentVO.builder()
+                    .timeStamp(String.valueOf(System.currentTimeMillis() / 1000))
+                    .nonceStr("mock")
+                    .signType("MOCK")
+                    .paySign("MOCK")
+                    .packageStr("mock")
+                    .mock(true)
+                    .build();
+        }
+
+        if (ordersDB.getAmount() == null || ordersDB.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new OrderBusinessException("订单金额异常，无法发起支付");
+        }
+        User user = userMapper.getById(userId);
+        if (user == null || !StringUtils.hasText(user.getOpenid())) {
+            throw new OrderBusinessException("用户信息不存在，无法发起微信支付");
+        }
+
+        JSONObject jsonObject = weChatPayUtil.pay(
+                ordersDB.getNumber(),
+                ordersDB.getAmount(),
+                "拾味小馆订单",
+                user.getOpenid());
+        if (jsonObject == null) {
+            throw new OrderBusinessException("微信支付下单失败");
+        }
+        if ("ORDERPAID".equals(jsonObject.getString("code"))) {
+            throw new OrderBusinessException("该订单已支付");
+        }
+        if (!StringUtils.hasText(jsonObject.getString("prepay_id"))) {
+            String message = jsonObject.getString("message");
+            throw new OrderBusinessException(StringUtils.hasText(message) ? message : "微信支付下单失败");
+        }
+
+        OrderPaymentVO orderPaymentVO = jsonObject.toJavaObject(OrderPaymentVO.class);
+        orderPaymentVO.setPackageStr(jsonObject.getString("package"));
+        return orderPaymentVO;
+    }
+
+    /**
+     * 支付成功，修改订单状态
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void paySuccess(String outTradeNo) {
+        Orders ordersDB = orderMapper.getByNumber(outTradeNo);
+        if (ordersDB == null) {
+            throw new OrderBusinessException(MessageConstant.ORDER_NOT_FOUND);
+        }
+        // 微信支付回调可能重复，已支付订单直接返回，避免重复发送来单提醒
+        if (Orders.PAID.equals(ordersDB.getPayStatus())) {
+            log.info("订单 {} 已支付，忽略重复的支付成功通知", outTradeNo);
+            return;
+        }
+        if (!Orders.PENDING_PAYMENT.equals(ordersDB.getStatus())) {
+            throw new OrderBusinessException(MessageConstant.ORDER_STATUS_ERROR);
+        }
+
+        Orders orders = Orders.builder()
+                .id(ordersDB.getId())
+                .status(Orders.TO_BE_CONFIRMED)
+                .payStatus(Orders.PAID)
+                .checkoutTime(LocalDateTime.now())
+                .build();
+        orderMapper.update(orders);
+
+        Map<String, Object> map = new HashMap<>();
+        map.put("type", 1);
+        map.put("orderId", ordersDB.getId());
+        map.put("content", "订单号：" + outTradeNo);
+        webSocketServer.sendToAllClient(JSON.toJSONString(map));
+        log.info("订单 {} 支付成功", outTradeNo);
     }
 
     /**
@@ -288,12 +402,16 @@ public class OrderServiceImp implements OrderService {
         if (amount.compareTo(BigDecimal.ZERO) <= 0) {
             amount = new BigDecimal("0.01");
         }
-        String refund = weChatPayUtil.refund(
-                ordersDB.getNumber(),
-                ordersDB.getNumber(),
-                amount,
-                amount);
-        log.info("申请退款：{}", refund);
+        if (mockPaymentEnabled) {
+            log.info("【模拟支付】跳过微信退款，订单号：{}，退款金额：{}", ordersDB.getNumber(), amount);
+        } else {
+            String refund = weChatPayUtil.refund(
+                    ordersDB.getNumber(),
+                    ordersDB.getNumber(),
+                    amount,
+                    amount);
+            log.info("申请退款：{}", refund);
+        }
         ordersToUpdate.setPayStatus(Orders.REFUND);
     }
 
@@ -486,5 +604,22 @@ public class OrderServiceImp implements OrderService {
         orders.setStatus(Orders.COMPLETED);
         orders.setDeliveryTime(LocalDateTime.now());
         orderMapper.update(orders);
+    }
+
+
+    /*先检验客户端是否存在
+    * */
+    @Override
+    public void remind(Long id) {
+        Orders ordersDB = orderMapper.getById(id);
+        if(ordersDB == null){
+            throw new OrderBusinessException(MessageConstant.ORDER_STATUS_ERROR);
+        }
+        Map map = new HashMap();
+        map.put("type",2);//1.表示来单提醒 2.表示客户催单
+        map.put("orderId",ordersDB.getId());
+        map.put("content","订单号:"+ordersDB.getNumber()+" 请尽快处理" );
+        String json = JSON.toJSONString(map);
+        webSocketServer.sendToAllClient(json);
     }
 }

@@ -2,11 +2,13 @@ package com.sky.controller.User;
 
 import com.sky.constant.MessageConstant;
 import com.sky.context.BaseContext;
+import com.sky.dto.OrdersPaymentDTO;
 import com.sky.dto.OrdersSubmitDTO;
 import com.sky.exception.OrderBusinessException;
 import com.sky.result.PageResult;
 import com.sky.result.Result;
 import com.sky.service.OrderService;
+import com.sky.vo.OrderPaymentVO;
 import com.sky.vo.OrderSubmitVO;
 import com.sky.vo.OrderVO;
 import io.swagger.annotations.Api;
@@ -32,6 +34,16 @@ public class OrderController {
         OrderSubmitVO ordersSubmitVO = orderService.submitOrder(ordersSubmitDTO);
 
         return Result.success(ordersSubmitVO);
+    }
+
+    /**
+     * 订单支付
+     */
+    @PutMapping("/payment")
+    @ApiOperation("订单支付")
+    public Result<OrderPaymentVO> payment(@RequestBody OrdersPaymentDTO ordersPaymentDTO) throws Exception {
+        log.info("订单支付：{}", ordersPaymentDTO);
+        return Result.success(orderService.payment(ordersPaymentDTO));
     }
 
     /**
@@ -80,6 +92,15 @@ public class OrderController {
     public Result repetition(@PathVariable("id") Long id) {
         log.info("用户再来一单: {}", id);
         orderService.repetition(id);
+        return Result.success();
+    }
+    /*用户催单的接口
+    * */
+    @GetMapping("/reminder/{id}")
+    @ApiOperation("客户催单")
+    public Result remind(@PathVariable("id") Long id){
+        orderService.remind(id);
+
         return Result.success();
     }
 }

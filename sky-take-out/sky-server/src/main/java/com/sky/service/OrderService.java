@@ -3,10 +3,12 @@ package com.sky.service;
 import com.sky.dto.OrdersCancelDTO;
 import com.sky.dto.OrdersConfirmDTO;
 import com.sky.dto.OrdersPageQueryDTO;
+import com.sky.dto.OrdersPaymentDTO;
 import com.sky.dto.OrdersRejectionDTO;
 import com.sky.dto.OrdersSubmitDTO;
 import com.sky.result.PageResult;
 import com.sky.vo.OrderStatisticsVO;
+import com.sky.vo.OrderPaymentVO;
 import com.sky.vo.OrderSubmitVO;
 import com.sky.vo.OrderVO;
 
@@ -15,6 +17,16 @@ public interface OrderService {
      * 用户下单
      */
     OrderSubmitVO submitOrder(OrdersSubmitDTO ordersSubmitDTO);
+
+    /**
+     * 订单支付
+     */
+    OrderPaymentVO payment(OrdersPaymentDTO ordersPaymentDTO) throws Exception;
+
+    /**
+     * 支付成功，修改订单状态
+     */
+    void paySuccess(String outTradeNo);
 
     /**
      * 用户端查询历史订单
@@ -70,4 +82,12 @@ public interface OrderService {
      * 完成订单
      */
     void complete(Long id);
+
+    /**
+     *
+     * 客户催单 先查询数据库看有没有订单
+     * @param id 订单id
+     */
+
+    void remind(Long id);
 }
