@@ -3,6 +3,7 @@ package com.sky.controller.admin;
 import com.sky.result.Result;
 import com.sky.service.ReportService;
 import com.sky.vo.TurnoverReportVO;
+import com.sky.vo.UserReportVO;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
@@ -35,6 +36,20 @@ public class ReportController {
         TurnoverReportVO turnoverStatistics = reportService.getTurnoverStatistics(begin, end);
         log.info("营业额的数据统计:{}---,{}",begin,end);
         return Result.success(turnoverStatistics);
+    }
+    /*
+    * 用户数量统计
+    * */
+    @GetMapping("/userStatistics")
+    public Result<UserReportVO> userStatistics( @DateTimeFormat(pattern = "yyyy-MM-dd")//指定传进来的begin数据是这个类型的
+                                                    LocalDate begin,
+                                                @DateTimeFormat(pattern = "yyyy-MM-dd")//同上对输入的格式进行固定
+                                                    LocalDate end){
+
+        log.info("用户数据统计:{},{}",begin,end);
+        UserReportVO userReportVO = reportService.UserReportVO(begin, end);
+        return Result.success(userReportVO);
+
     }
 
 }

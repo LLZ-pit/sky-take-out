@@ -3,8 +3,10 @@ package com.sky.service.impl;
 
 import com.sky.entity.Orders;
 import com.sky.mapper.OrderMapper;
+import com.sky.mapper.UserMapper;
 import com.sky.service.ReportService;
 import com.sky.vo.TurnoverReportVO;
+import com.sky.vo.UserReportVO;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -21,6 +23,8 @@ import java.util.Map;
 public class ReportServiceImpl implements ReportService {
     @Autowired
     private OrderMapper orderMapper;
+    @Autowired
+    private UserMapper userMapper;
     /*对指定时间的营业额进行查询 对订单表查询
     * */
     @Override
@@ -65,6 +69,49 @@ public class ReportServiceImpl implements ReportService {
                 .dateList(StringUtils.join(list, ","))
                 .turnoverList(StringUtils.join(tuenoverList, ","))
                 .build();
+
+
+    }
+/*
+* 用户统计
+* */
+    @Override
+    public UserReportVO UserReportVO(LocalDate begin, LocalDate end) {
+        List<LocalDate> dateList = new ArrayList<>();//存放从begin到end之间每天对应的日期
+        dateList.add(begin);
+       while(!begin.equals(end)){
+           begin = begin.plusDays(1);
+           dateList.add(begin);
+       }
+       /*统计对应的每一天对应的用户数量
+       * */
+        List<Integer> newUserList = new ArrayList<>();//用来存每天新增的用户数量
+        List<Integer> totalUserList = new ArrayList<>();//统计每一天总的用户数量
+        //select count(id) from user where creat_time<?? and creat_time>??
+        for (LocalDate date : dateList) {
+            LocalDateTime BeginDateTime = LocalDateTime.of(date, LocalTime.MIN);//因为date只用年月日没时分秒 所以就用这个方法把前面的和后面的时分秒构成一个数据
+            //这个就一这一天的开始时间
+            //获取结束时间
+            LocalDateTime EndDateTime = LocalDateTime.of(date, LocalTime.MAX);//这一天的结束时间
+            Map map = new HashMap();
+            map.put("end",EndDateTime);
+            //要查询总的用户数量
+            Integer totalNumber = userMapper.countByMap(map);
+            totalNumber = totalNumber == 0? 0 :totalNumber;
+            map.put("begin",BeginDateTime);
+            //查询新增的用户数量
+            Integer userNumber = userMapper.countByMap(map);
+            userNumber = userNumber ==0 ? 0 :userNumber;
+            totalUserList.add(totalNumber);
+            newUserList.add(userNumber);
+        }
+        //将集合转化UserReportVO为类型来返回
+        return UserReportVO.builder().newUserList(StringUtils.join(newUserList,","))
+                .totalUserList(StringUtils.join(totalUserList,","))
+                .dateList(StringUtils.join(dateList,","))
+                .build();
+
+
 
 
     }
