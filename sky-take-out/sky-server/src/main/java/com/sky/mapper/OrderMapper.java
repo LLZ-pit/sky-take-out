@@ -62,4 +62,8 @@ public interface OrderMapper {
     * */
 
     Double sumByMap(Map map);
+    /*
+    * 查询每一天的订单总数
+    * */
+    Integer countByMap(Map map);
 }

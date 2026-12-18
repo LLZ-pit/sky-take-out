@@ -2,6 +2,7 @@ package com.sky.controller.admin;
 
 import com.sky.result.Result;
 import com.sky.service.ReportService;
+import com.sky.vo.OrderReportVO;
 import com.sky.vo.TurnoverReportVO;
 import com.sky.vo.UserReportVO;
 import io.swagger.annotations.Api;
@@ -49,6 +50,19 @@ public class ReportController {
         log.info("用户数据统计:{},{}",begin,end);
         UserReportVO userReportVO = reportService.UserReportVO(begin, end);
         return Result.success(userReportVO);
+
+    }
+    /*
+    * */
+    @GetMapping("/ordersStatistics")
+    public Result<OrderReportVO> ordersStatistics(@DateTimeFormat(pattern = "yyyy-MM-dd")//指定传进来的begin数据是这个类型的
+                                                LocalDate begin,
+                                                  @DateTimeFormat(pattern = "yyyy-MM-dd")//同上对输入的格式进行固定
+                                                LocalDate end){
+
+        log.info("订单统计:{},{}",begin,end);
+        OrderReportVO orderStatistics = reportService.getOrderStatistics(begin, end);
+        return Result.success(orderStatistics);
 
     }
 

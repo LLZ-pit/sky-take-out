@@ -1,5 +1,6 @@
 package com.sky.service;
 
+import com.sky.vo.OrderReportVO;
 import com.sky.vo.TurnoverReportVO;
 import com.sky.vo.UserReportVO;
 
@@ -14,5 +15,7 @@ public interface ReportService {
     /*用户统计
     * */
    UserReportVO UserReportVO(LocalDate begin, LocalDate end);
-
+/*对订单的统计
+* */
+    OrderReportVO getOrderStatistics(LocalDate begin, LocalDate end);
 }

@@ -5,6 +5,7 @@ import com.sky.entity.Orders;
 import com.sky.mapper.OrderMapper;
 import com.sky.mapper.UserMapper;
 import com.sky.service.ReportService;
+import com.sky.vo.OrderReportVO;
 import com.sky.vo.TurnoverReportVO;
 import com.sky.vo.UserReportVO;
 import org.apache.commons.lang3.StringUtils;
@@ -14,10 +15,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Service
 public class ReportServiceImpl implements ReportService {
@@ -114,5 +112,56 @@ public class ReportServiceImpl implements ReportService {
 
 
 
+    }
+
+    @Override
+    public OrderReportVO getOrderStatistics(LocalDate begin, LocalDate end) {
+        List<LocalDate> dateList = new ArrayList<>();//存放从begin到end之间每天对应的日期
+        dateList.add(begin);
+        while(!begin.equals(end)){
+            begin = begin.plusDays(1);
+            dateList.add(begin);
+        }
+        //遍历dateList的集合查询每一天的有效订单数和订单总数
+        //定义两个集合用来存放订单总数和有效订单数
+        List<Integer> totalList = new ArrayList<>();//订单总数
+        List<Integer> vaildOrderList = new ArrayList<>();//有效订单数
+
+            for (LocalDate date : dateList) {
+                LocalDateTime BeginDateTime = LocalDateTime.of(date, LocalTime.MIN);//因为date只用年月日没时分秒 所以就用这个方法把前面的和后面的时分秒构成一个数据
+                //这个就一这一天的开始时间
+                //获取结束时间
+                LocalDateTime EndDateTime = LocalDateTime.of(date, LocalTime.MAX);//这一天的结束时间
+                Map map = new HashMap();
+                map.put("begin", BeginDateTime);
+                map.put("end", EndDateTime);
+                map.put("status", Orders.COMPLETED);
+                Integer vaildOrderCount = orderMapper.countByMap(map);//有效订单总数
+                map.put("status",null);
+                Integer totalNumber = orderMapper.countByMap(map);//订单总数
+                totalList.add(totalNumber);//总订单数
+                vaildOrderList.add(vaildOrderCount);//有效订单数
+            }
+            //订单总数不能直接用集合的长度
+
+
+        Integer totalOrderCount = totalList.stream().reduce(Integer::sum).get();//对集合进行遍历并求出求和集合的长度是天数对应的value才是订单;
+        Integer vailOrderCount = vaildOrderList.stream().reduce(Integer::sum).get();//有效订单数
+        //订单总数为0会导致订单除法错误
+        Double orderCompletionRate = 0.0;
+        if(totalOrderCount!=0){
+            orderCompletionRate =1.0* vailOrderCount/totalOrderCount;
+
+        }
+
+
+        return OrderReportVO.builder()
+                .dateList(StringUtils.join(dateList,","))
+                .validOrderCountList(StringUtils.join(vaildOrderList,","))
+                .orderCountList(StringUtils.join(totalList,","))
+                .totalOrderCount(totalOrderCount)
+                .validOrderCount(vailOrderCount)
+                .orderCompletionRate(orderCompletionRate)
+                .build();
     }
 }
