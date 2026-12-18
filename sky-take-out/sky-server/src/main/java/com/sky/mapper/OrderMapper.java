@@ -1,6 +1,7 @@
 package com.sky.mapper;
 
 import com.github.pagehelper.Page;
+import com.sky.dto.GoodsSalesDTO;
 import com.sky.dto.OrdersPageQueryDTO;
 import com.sky.entity.Orders;
 import org.apache.ibatis.annotations.Mapper;
@@ -66,4 +67,7 @@ public interface OrderMapper {
     * 查询每一天的订单总数
     * */
     Integer countByMap(Map map);
+    /*进行销量统计指定区间内的销量前十的菜
+    * */
+    List<GoodsSalesDTO> getSalesTop10(LocalDateTime begin ,LocalDateTime end);
 }

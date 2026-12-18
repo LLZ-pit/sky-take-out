@@ -1,11 +1,13 @@
 package com.sky.service.impl;
 
 
+import com.sky.dto.GoodsSalesDTO;
 import com.sky.entity.Orders;
 import com.sky.mapper.OrderMapper;
 import com.sky.mapper.UserMapper;
 import com.sky.service.ReportService;
 import com.sky.vo.OrderReportVO;
+import com.sky.vo.SalesTop10ReportVO;
 import com.sky.vo.TurnoverReportVO;
 import com.sky.vo.UserReportVO;
 import org.apache.commons.lang3.StringUtils;
@@ -162,6 +164,30 @@ public class ReportServiceImpl implements ReportService {
                 .totalOrderCount(totalOrderCount)
                 .validOrderCount(vailOrderCount)
                 .orderCompletionRate(orderCompletionRate)
+                .build();
+    }
+
+    /*
+    * 统计指定时间内的销量前十的菜品
+    * */
+    @Override
+    public SalesTop10ReportVO top10(LocalDate begin, LocalDate end) {
+//查两张表 select  od.name sum(od.number) from order_detail od , orders o where od.order_id = o.id
+        LocalDateTime DateBegin = LocalDateTime.of(begin,LocalTime.MIN);
+        LocalDateTime DateEnd = LocalDateTime.of(end, LocalTime.MAX);
+        //定义两个集合用来存放姓名和数量
+        List<String> NameList = new ArrayList<>();//存放姓名
+        List<Integer> NumberList = new ArrayList<>();//存放数量
+        List<GoodsSalesDTO> salesTop10 = orderMapper.getSalesTop10(DateBegin, DateEnd);
+        for (GoodsSalesDTO dto : salesTop10) {
+            String name = dto.getName();
+            Integer number = dto.getNumber();
+            NameList.add(name);
+            NumberList.add(number);
+        }
+        return SalesTop10ReportVO.builder()
+                .nameList(StringUtils.join(NameList,","))
+                .numberList(StringUtils.join(NumberList,","))
                 .build();
     }
 }
